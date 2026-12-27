@@ -26,6 +26,7 @@ let dotEnvMtimeMs = -1;
 let currentDotEnv: Record<string, string> = {};
 
 function refreshDotEnvCache(): void {
+  if (process.env.VERCEL) return;
   try {
     if (!fs.existsSync(DOT_ENV_PATH)) {
       dotEnvMtimeMs = 0;

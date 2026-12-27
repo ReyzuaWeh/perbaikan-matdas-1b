@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { readEnv, getEnvVersion } from './env';
-import { resolveRequestOrigin } from './admin-auth';
+import { resolveRequestOrigin, timingSafeEqualStr } from './admin-auth';
 import { EXAM_SCHEDULE, type RegistrationSummaryItem } from './rules';
 import {
   clearStoredGmailOAuth,
@@ -147,7 +147,7 @@ async function resolveGmailOAuth(): Promise<ResolvedOAuth> {
 
 export async function getGmailConfigStatus(): Promise<GmailConfigStatus> {
   const senderName = readEnv('GMAIL_SENDER_NAME') || 'Pendataan Ujian Semester 1';
-  const requiresSecret = readEnv('EMAIL_ADMIN_SECRET').length > 0;
+  const requiresSecret = (readEnv('EMAIL_ADMIN_SECRET') || readEnv('CRON_SECRET')).length > 0;
   const envUser = readEnv('GMAIL_USER');
   const appPass = normalizeAppPassword(readEnv('GMAIL_APP_PASSWORD'));
   const hasClientCredentials =
@@ -298,14 +298,20 @@ export async function getLiveEmailConfig(): Promise<LiveEmailConfig> {
 }
 
 export function verifyEmailAdminSecret(request: Request): boolean {
-  const expected = readEnv('EMAIL_ADMIN_SECRET');
-  if (!expected) return false;
-  const headerToken = request.headers.get('x-email-secret')?.trim();
+  const secrets = [readEnv('EMAIL_ADMIN_SECRET'), readEnv('CRON_SECRET')].filter(
+    (s) => s.length > 0
+  );
+  if (secrets.length === 0) return false;
+  const headerToken = request.headers.get('x-email-secret')?.trim() ?? '';
   const authHeader = request.headers.get('authorization')?.trim() ?? '';
   const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
     ? authHeader.slice(7).trim()
     : '';
-  return headerToken === expected || bearerToken === expected;
+  return secrets.some(
+    (expected) =>
+      (headerToken.length > 0 && timingSafeEqualStr(headerToken, expected)) ||
+      (bearerToken.length > 0 && timingSafeEqualStr(bearerToken, expected))
+  );
 }
 
 function escapeHtml(value: string): string {
@@ -668,7 +674,10 @@ function logSchedulerStatusIfChanged(
   }
 }
 
-export async function runScheduledEmailTick(now = new Date()): Promise<{
+export async function runScheduledEmailTick(
+  now = new Date(),
+  windowMinutes = 5
+): Promise<{
   triggered: boolean;
   reason: string;
 }> {
@@ -691,7 +700,7 @@ export async function runScheduledEmailTick(now = new Date()): Promise<{
   const parts = getJakartaNowParts(now);
   const slotKey = `${parts.dateStr} ${config.sendTime}`;
 
-  if (!isWithinScheduleWindow(parts.timeStr, config.sendTime, 5)) {
+  if (!isWithinScheduleWindow(parts.timeStr, config.sendTime, windowMinutes)) {
     return { triggered: false, reason: 'not_scheduled_time' };
   }
 
@@ -724,6 +733,7 @@ export async function runScheduledEmailTick(now = new Date()): Promise<{
 
 // shortcut: in-process setInterval requires a running Node server; for serverless hosting, call POST /api/email/send?mode=scheduled from an external cron.
 export function ensureEmailSchedulerStarted(): void {
+  if (process.env.VERCEL) return;
   const state = getSchedulerState();
   if (state.timer) {
     clearInterval(state.timer);

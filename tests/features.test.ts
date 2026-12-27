@@ -8,6 +8,7 @@ import {
   INITIAL_REGISTERED_NIMS,
   listRegistrations,
   resetDbConnection,
+  resolveDbConfig,
 } from '../src/lib/db.ts';
 import {
   applyAdminGradesToStudent,
@@ -25,6 +26,7 @@ import {
   isWithinScheduleWindow,
   normalizeAppPassword,
   parseRecipientEmails,
+  verifyEmailAdminSecret,
 } from '../src/lib/email.ts';
 import {
   checkLoginRateLimit,
@@ -247,4 +249,69 @@ test('auto-seeds initial exam registrations once in exact order without resurrec
       fs.rmSync(`${tmpDb}${suffix}`, { force: true });
     }
   }
+});
+
+test('verifyEmailAdminSecret accepts Vercel CRON_SECRET Bearer and x-email-secret', () => {
+  const prevCron = process.env.CRON_SECRET;
+  const prevAdmin = process.env.EMAIL_ADMIN_SECRET;
+  process.env.CRON_SECRET = 'vercel-cron-secret-123';
+  process.env.EMAIL_ADMIN_SECRET = 'custom-admin-secret-456';
+  try {
+    assert.equal(
+      verifyEmailAdminSecret(
+        new Request('https://example.vercel.app/api/email/cron', {
+          headers: { authorization: 'Bearer vercel-cron-secret-123' },
+        })
+      ),
+      true
+    );
+    assert.equal(
+      verifyEmailAdminSecret(
+        new Request('https://example.vercel.app/api/email/send', {
+          headers: { 'x-email-secret': 'custom-admin-secret-456' },
+        })
+      ),
+      true
+    );
+    assert.equal(
+      verifyEmailAdminSecret(
+        new Request('https://example.vercel.app/api/email/cron', {
+          headers: { authorization: 'Bearer wrong-secret' },
+        })
+      ),
+      false
+    );
+  } finally {
+    if (prevCron === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = prevCron;
+    if (prevAdmin === undefined) delete process.env.EMAIL_ADMIN_SECRET;
+    else process.env.EMAIL_ADMIN_SECRET = prevAdmin;
+  }
+});
+
+test('resolveDbConfig falls back to /tmp on Vercel for local file URLs and keeps Turso URLs', () => {
+  const prevVercel = process.env.VERCEL;
+  const prevUrl = process.env.TURSO_DATABASE_URL;
+  process.env.VERCEL = '1';
+  try {
+    process.env.TURSO_DATABASE_URL = 'file:./data/pendataan.db';
+    const fallbackCfg = resolveDbConfig();
+    assert.equal(fallbackCfg.url, 'file:/tmp/pendataan.db');
+    assert.equal(fallbackCfg.mode, 'local');
+
+    process.env.TURSO_DATABASE_URL = 'libsql://example-db.turso.io';
+    const tursoCfg = resolveDbConfig();
+    assert.equal(tursoCfg.url, 'libsql://example-db.turso.io');
+    assert.equal(tursoCfg.mode, 'turso');
+  } finally {
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+    if (prevUrl === undefined) delete process.env.TURSO_DATABASE_URL;
+    else process.env.TURSO_DATABASE_URL = prevUrl;
+  }
+});
+
+test('isWithinScheduleWindow supports 60-minute Vercel Hobby cron jitter window', () => {
+  assert.equal(isWithinScheduleWindow('18:42', '18:00', 60), true);
+  assert.equal(isWithinScheduleWindow('19:00', '18:00', 60), false);
 });

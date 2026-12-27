@@ -1,6 +1,7 @@
 import { createClient, type Client } from '@libsql/client';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readEnv } from './env';
 import { findStudentByNim, type HurufMutu, type TaskKey } from './students';
 import { evaluateEligibility, type AdminTaskGrade, type RegistrationSummaryItem } from './rules';
 
@@ -22,17 +23,23 @@ export const INITIAL_REGISTERED_NIMS: readonly string[] = [
 
 let clientInstance: Client | null = null;
 let schemaReadyPromise: Promise<void> | null = null;
+let loggedVercelTmpFallback = false;
 
-function resolveDbConfig() {
-  const url =
-    (import.meta.env?.TURSO_DATABASE_URL as string | undefined) ||
-    process.env.TURSO_DATABASE_URL ||
-    'file:./data/pendataan.db';
+export function resolveDbConfig() {
+  const rawUrl = readEnv('TURSO_DATABASE_URL');
+  const rawToken = readEnv('TURSO_AUTH_TOKEN');
+  const isVercel = Boolean(process.env.VERCEL);
 
-  const authToken =
-    (import.meta.env?.TURSO_AUTH_TOKEN as string | undefined) ||
-    process.env.TURSO_AUTH_TOKEN ||
-    undefined;
+  let url = rawUrl || 'file:./data/pendataan.db';
+  if (isVercel && (!rawUrl || (url.startsWith('file:') && !url.startsWith('file:/tmp/')))) {
+    url = 'file:/tmp/pendataan.db';
+    if (!loggedVercelTmpFallback) {
+      loggedVercelTmpFallback = true;
+      console.warn(
+        '[db] TURSO_DATABASE_URL belum diarahkan ke libsql:// di Vercel; menggunakan /tmp/pendataan.db sementara.'
+      );
+    }
+  }
 
   const isLocalFile = url.startsWith('file:');
   if (isLocalFile) {
@@ -45,7 +52,7 @@ function resolveDbConfig() {
 
   return {
     url,
-    authToken: authToken && authToken.trim().length > 0 ? authToken.trim() : undefined,
+    authToken: rawToken.length > 0 ? rawToken : undefined,
     mode: isLocalFile ? ('local' as const) : ('turso' as const),
   };
 }

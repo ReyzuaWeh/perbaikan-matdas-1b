@@ -5,13 +5,16 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:node": "ASTRO_ADAPTER=node astro build",
     "start": "node ./server.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "node --import jiti/register --test tests/features.test.ts"
   },
   "dependencies": {
     "@astrojs/node": "^9.2.0",
     "@astrojs/react": "^4.2.0",
+    "@astrojs/vercel": "^8.2.11",
     "@libsql/client": "^0.15.4",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^5.7.0",

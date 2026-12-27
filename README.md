@@ -60,9 +60,24 @@ npm install
 npm run dev
 ```
 
-Build produksi dan jalankan server (dengan scheduler aktif otomatis saat boot):
+Build produksi (Vercel) atau standalone Node:
 
 ```bash
 npm run build
+# atau untuk server Node standalone:
+npm run build:node
 npm start
 ```
+
+## Deploy ke Vercel
+
+Proyek ini sudah dikonfigurasi dengan `@astrojs/vercel` dan `vercel.json` (termasuk Cron harian pukul `18:00 WIB` / `11:00 UTC` ke `/api/email/cron`).
+
+1. Import repository ke **Vercel** (Framework Preset: **Astro**, Build Command: `npm run build`).
+2. Isi Environment Variables di **Project Settings > Environment Variables**:
+   - `TURSO_DATABASE_URL` (`libsql://...`, wajib untuk penyimpanan persisten di Vercel)
+   - `TURSO_AUTH_TOKEN`
+   - `ADMIN_PASSWORD` (minimal 8 karakter)
+   - `PUBLIC_KANG_ILYAS_WHATSAPP`
+   - Opsional email terjadwal: `GMAIL_USER` + `GMAIL_APP_PASSWORD` (atau `GMAIL_CLIENT_ID` + `GMAIL_CLIENT_SECRET`), `EMAIL_TO`, `EMAIL_SEND_TIME="18:00"`, `EMAIL_SCHEDULE_ENABLED="true"`, dan `CRON_SECRET`.
+3. Jika memakai Gmail OAuth2, tambahkan `https://<domain-vercel>/api/admin/gmail/callback` pada Authorized redirect URIs di Google Cloud Console.
