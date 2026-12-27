@@ -186,7 +186,6 @@ export interface PublicMissingScoreEntry {
 }
 
 export interface PublicRegistrationItem {
-  nim: string;
   nama: string;
   kategori: 'perbaikan' | 'remedial';
   missingScoresObject: Record<string, PublicMissingScoreEntry>;
@@ -214,7 +213,6 @@ export function toPublicRegistration(
   const gradedTasks = Object.values(item.adminGrades || {}).map((g) => g.taskKey);
 
   return {
-    nim: item.nim,
     nama: item.nama,
     kategori: item.kategori,
     missingScoresObject: publicMissing,

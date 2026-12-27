@@ -318,7 +318,7 @@ test('isWithinScheduleWindow supports 60-minute Vercel Hobby cron jitter window'
   assert.equal(isWithinScheduleWindow('19:00', '18:00', 60), false);
 });
 
-test('toPublicRegistration strips nilaiAkhir, hurufMutu, exam scores, and task score values', () => {
+test('toPublicRegistration strips nim, nilaiAkhir, hurufMutu, exam scores, and task score values', () => {
   const pub = toPublicRegistration({
     nim: '2604750',
     nama: 'Galang Jihad Muhammad',
@@ -338,6 +338,7 @@ test('toPublicRegistration strips nilaiAkhir, hurufMutu, exam scores, and task s
     updatedAt: '2026-12-27T00:00:00Z',
   });
 
+  assert.equal('nim' in pub, false);
   assert.equal('hurufMutu' in pub, false);
   assert.equal('nilaiAkhir' in pub, false);
   assert.equal('adminGrades' in pub, false);

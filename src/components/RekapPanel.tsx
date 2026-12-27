@@ -35,7 +35,7 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
             const missingKeys = Object.entries(item.missingScoresObject || {});
             const gradedTasks = item.gradedTasks || [];
             return (
-              <li key={item.nim} className="py-2.5 flex items-start justify-between gap-3">
+              <li key={`${item.kategori}-${idx}-${item.nama}`} className="py-2.5 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <span className="font-mono text-xs text-neutral-600 tabular-nums w-5 shrink-0 pt-0.5">
                     {idx + 1}.
@@ -43,9 +43,6 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-neutral-950 truncate">
                       {item.nama}
-                    </p>
-                    <p className="font-mono text-[11px] text-neutral-600 tabular-nums">
-                      {item.nim}
                     </p>
                     {(item.pdfFiles.length > 0 ||
                       missingKeys.length > 0 ||
