@@ -16,6 +16,7 @@ import {
   buildKangIlyasWhatsAppUrl,
   evaluateEligibility,
   normalizeWhatsAppNumber,
+  toPublicRegistration,
 } from '../src/lib/rules.ts';
 import { findStudentByNim } from '../src/lib/students.ts';
 import {
@@ -315,4 +316,32 @@ test('resolveDbConfig falls back to /tmp on Vercel for local file URLs and keeps
 test('isWithinScheduleWindow supports 60-minute Vercel Hobby cron jitter window', () => {
   assert.equal(isWithinScheduleWindow('18:42', '18:00', 60), true);
   assert.equal(isWithinScheduleWindow('19:00', '18:00', 60), false);
+});
+
+test('toPublicRegistration strips nilaiAkhir, hurufMutu, exam scores, and task score values', () => {
+  const pub = toPublicRegistration({
+    nim: '2604750',
+    nama: 'Galang Jihad Muhammad',
+    hurufMutu: 'D',
+    nilaiAkhir: 55.87,
+    kategori: 'remedial',
+    missingScoresObject: {
+      UAS: { score: 38, note: 'rahasia' },
+      PRA_UAS: { susulan: true },
+    },
+    pdfCount: 1,
+    pdfFiles: [{ id: 1, taskKey: 'T3', fileName: 't3.pdf', fileSize: 1024 }],
+    adminGrades: {
+      T3: { taskKey: 'T3', score: 100, note: 'Lengkap', gradedAt: '2026-12-27' },
+    },
+    createdAt: '2026-12-27T00:00:00Z',
+    updatedAt: '2026-12-27T00:00:00Z',
+  });
+
+  assert.equal('hurufMutu' in pub, false);
+  assert.equal('nilaiAkhir' in pub, false);
+  assert.equal('adminGrades' in pub, false);
+  assert.deepEqual(pub.gradedTasks, ['T3']);
+  assert.deepEqual(pub.missingScoresObject.UAS, { hasScore: true });
+  assert.deepEqual(pub.missingScoresObject.PRA_UAS, { susulan: true });
 });

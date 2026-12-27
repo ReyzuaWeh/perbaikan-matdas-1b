@@ -3,15 +3,15 @@ import Layout from '../layouts/Layout.astro';
 import PendataanApp from '../components/PendataanApp';
 import { getDbMode, listRegistrations } from '../lib/db';
 import { ensureEmailSchedulerStarted } from '../lib/email';
-import type { RegistrationSummaryItem } from '../lib/rules';
+import { toPublicRegistration, type PublicRegistrationItem } from '../lib/rules';
 
 ensureEmailSchedulerStarted();
 
-let initialRegistrations: RegistrationSummaryItem[] = [];
+let initialRegistrations: PublicRegistrationItem[] = [];
 let dbMode: 'turso' | 'local' = 'local';
 
 try {
-  initialRegistrations = await listRegistrations();
+  initialRegistrations = (await listRegistrations()).map(toPublicRegistration);
   dbMode = getDbMode();
 } catch (error) {
   console.error('Failed to preload registrations:', error);

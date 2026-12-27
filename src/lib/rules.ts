@@ -180,6 +180,52 @@ export interface RegistrationSummaryItem {
   updatedAt: string;
 }
 
+export interface PublicMissingScoreEntry {
+  susulan?: boolean;
+  hasScore?: boolean;
+}
+
+export interface PublicRegistrationItem {
+  nim: string;
+  nama: string;
+  kategori: 'perbaikan' | 'remedial';
+  missingScoresObject: Record<string, PublicMissingScoreEntry>;
+  pdfCount: number;
+  pdfFiles: Array<{ id: number; taskKey: string; fileName: string; fileSize: number }>;
+  gradedTasks: TaskKey[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toPublicRegistration(
+  item: RegistrationSummaryItem
+): PublicRegistrationItem {
+  const publicMissing: Record<string, PublicMissingScoreEntry> = {};
+  for (const [key, val] of Object.entries(item.missingScoresObject || {})) {
+    const hasScore = val.score !== null && val.score !== undefined;
+    if (val.susulan || hasScore) {
+      publicMissing[key] = {
+        ...(val.susulan ? { susulan: true } : {}),
+        ...(hasScore ? { hasScore: true } : {}),
+      };
+    }
+  }
+
+  const gradedTasks = Object.values(item.adminGrades || {}).map((g) => g.taskKey);
+
+  return {
+    nim: item.nim,
+    nama: item.nama,
+    kategori: item.kategori,
+    missingScoresObject: publicMissing,
+    pdfCount: item.pdfCount,
+    pdfFiles: item.pdfFiles,
+    gradedTasks,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
 // Applies admin-graded task scores without altering initial nilaiAkhir or hurufMutu.
 export function applyAdminGradesToStudent(
   student: StudentRecord,

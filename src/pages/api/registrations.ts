@@ -1,6 +1,10 @@
 import type { APIRoute } from 'astro';
 import { findStudentByNim } from '../../lib/students';
-import { applyAdminGradesToStudent, evaluateEligibility } from '../../lib/rules';
+import {
+  applyAdminGradesToStudent,
+  evaluateEligibility,
+  toPublicRegistration,
+} from '../../lib/rules';
 import {
   deleteRegistration,
   getAdminTaskGradesByNim,
@@ -15,7 +19,7 @@ const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB per PDF file
 
 export const GET: APIRoute = async () => {
   try {
-    const registrations = await listRegistrations();
+    const registrations = (await listRegistrations()).map(toPublicRegistration);
     const perbaikan = registrations.filter((r) => r.kategori === 'perbaikan').length;
     const remedial = registrations.filter((r) => r.kategori === 'remedial').length;
 
@@ -195,7 +199,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
 
     const saved = await getRegistrationByNim(student.nim);
-    const registrations = await listRegistrations();
+    const registrations = (await listRegistrations()).map(toPublicRegistration);
 
     return new Response(
       JSON.stringify({
@@ -224,7 +228,7 @@ export const DELETE: APIRoute = async ({ url }) => {
     }
 
     await deleteRegistration(nim);
-    const registrations = await listRegistrations();
+    const registrations = (await listRegistrations()).map(toPublicRegistration);
 
     return new Response(
       JSON.stringify({

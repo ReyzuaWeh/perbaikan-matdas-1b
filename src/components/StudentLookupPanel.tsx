@@ -14,6 +14,7 @@ import {
   EXAM_SCHEDULE,
   type AdminTaskGrade,
   type EligibilityResult,
+  type PublicRegistrationItem,
   type RegistrationSummaryItem,
   type ValidatedStudentContext,
 } from '../lib/rules';
@@ -35,7 +36,7 @@ interface MissingInputState {
 interface StudentLookupPanelProps {
   kangIlyasWhatsApp: string;
   onStudentValidated: (student: ValidatedStudentContext | null) => void;
-  onRegistrationsUpdated: (registrations: RegistrationSummaryItem[]) => void;
+  onRegistrationsUpdated: (registrations: PublicRegistrationItem[]) => void;
 }
 
 function formatFileSize(bytes: number): string {

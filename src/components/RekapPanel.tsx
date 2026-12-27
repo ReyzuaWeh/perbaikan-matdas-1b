@@ -1,9 +1,9 @@
 import React from 'react';
 import { FileText } from 'lucide-react';
-import type { RegistrationSummaryItem } from '../lib/rules';
+import type { PublicRegistrationItem } from '../lib/rules';
 
 interface RekapPanelProps {
-  registrations: RegistrationSummaryItem[];
+  registrations: PublicRegistrationItem[];
 }
 
 export default function RekapPanel({ registrations }: RekapPanelProps) {
@@ -12,7 +12,7 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
 
   const renderGroup = (
     title: string,
-    items: RegistrationSummaryItem[],
+    items: PublicRegistrationItem[],
     accentClass: string
   ) => (
     <div className="space-y-2.5">
@@ -33,7 +33,7 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
         <ol className="divide-y divide-neutral-200 border-b border-neutral-200">
           {items.map((item, idx) => {
             const missingKeys = Object.entries(item.missingScoresObject || {});
-            const gradedEntries = Object.values(item.adminGrades || {});
+            const gradedTasks = item.gradedTasks || [];
             return (
               <li key={item.nim} className="py-2.5 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
@@ -45,11 +45,11 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
                       {item.nama}
                     </p>
                     <p className="font-mono text-[11px] text-neutral-600 tabular-nums">
-                      {item.nim} · Nilai awal: {item.hurufMutu} ({item.nilaiAkhir.toFixed(2)})
+                      {item.nim}
                     </p>
                     {(item.pdfFiles.length > 0 ||
                       missingKeys.length > 0 ||
-                      gradedEntries.length > 0) && (
+                      gradedTasks.length > 0) && (
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
                         {item.pdfFiles.map((pdf) => (
                           <a
@@ -64,17 +64,17 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
                             {pdf.taskKey}
                           </a>
                         ))}
-                        {gradedEntries.map((grade) => (
+                        {gradedTasks.map((taskKey) => (
                           <span
-                            key={`grade-${grade.taskKey}`}
+                            key={`grade-${taskKey}`}
                             className="inline-flex items-center border border-[#15803d] bg-emerald-50/70 px-1.5 py-0.5 font-mono text-[10px] text-[#14532d]"
-                            title={grade.note || `Dinilai admin: ${grade.score}`}
+                            title={`${taskKey} sudah dinilai admin`}
                           >
-                            {grade.taskKey}: {grade.score} (Dinilai)
+                            {taskKey} (Dinilai)
                           </span>
                         ))}
                         {missingKeys.map(([key, val]) => {
-                          if (!val.susulan && (val.score === null || val.score === undefined)) {
+                          if (!val.susulan && !val.hasScore) {
                             return null;
                           }
                           return (
@@ -82,7 +82,7 @@ export default function RekapPanel({ registrations }: RekapPanelProps) {
                               key={key}
                               className="inline-flex items-center border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] text-neutral-700"
                             >
-                              {key}: {val.susulan ? 'Susulan' : val.score}
+                              {key}: {val.susulan ? 'Susulan' : 'Tercatat'}
                             </span>
                           );
                         })}

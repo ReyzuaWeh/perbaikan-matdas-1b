@@ -4,12 +4,12 @@ import RekapPanel from "./RekapPanel";
 import {
   buildKangIlyasWhatsAppUrl,
   EXAM_SCHEDULE,
-  type RegistrationSummaryItem,
+  type PublicRegistrationItem,
   type ValidatedStudentContext,
 } from "../lib/rules";
 
 interface PendataanAppProps {
-  initialRegistrations: RegistrationSummaryItem[];
+  initialRegistrations: PublicRegistrationItem[];
   dbMode: "turso" | "local";
   kangIlyasWhatsApp: string;
 }
@@ -20,7 +20,7 @@ export default function PendataanApp({
   kangIlyasWhatsApp,
 }: PendataanAppProps) {
   const [registrations, setRegistrations] =
-    useState<RegistrationSummaryItem[]>(initialRegistrations);
+    useState<PublicRegistrationItem[]>(initialRegistrations);
   const [validatedStudent, setValidatedStudent] =
     useState<ValidatedStudentContext | null>(null);
 
@@ -30,7 +30,7 @@ export default function PendataanApp({
   );
 
   const handleRegistrationsUpdated = (
-    nextRegistrations: RegistrationSummaryItem[],
+    nextRegistrations: PublicRegistrationItem[],
   ) => {
     setRegistrations(nextRegistrations);
   };
