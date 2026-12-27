@@ -1,0 +1,30 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AdminApp from '../components/AdminApp';
+import {
+  isAdminPasswordConfigured,
+  isAuthenticatedAdminRequest,
+} from '../lib/admin-auth';
+import { ensureEmailSchedulerStarted } from '../lib/email';
+
+ensureEmailSchedulerStarted();
+
+const session = await isAuthenticatedAdminRequest(Astro.request);
+const passwordConfigured = isAdminPasswordConfigured();
+const gmailParam = Astro.url.searchParams.get('gmail');
+const gmailError = Astro.url.searchParams.get('gmail_error');
+---
+
+<Layout title="Panel Admin: Penilaian Tugas">
+  <AdminApp
+    client:load
+    initiallyAuthenticated={session.authenticated}
+    passwordConfigured={passwordConfigured}
+    initialGmailNotice={
+      gmailParam === 'connected'
+        ? 'Akun Gmail berhasil dihubungkan melalui Google OAuth2 (tanpa password).'
+        : null
+    }
+    initialGmailError={gmailError}
+  />
+</Layout>

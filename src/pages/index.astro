@@ -1,0 +1,34 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PendataanApp from '../components/PendataanApp';
+import { getDbMode, listRegistrations } from '../lib/db';
+import { ensureEmailSchedulerStarted } from '../lib/email';
+import type { RegistrationSummaryItem } from '../lib/rules';
+
+ensureEmailSchedulerStarted();
+
+let initialRegistrations: RegistrationSummaryItem[] = [];
+let dbMode: 'turso' | 'local' = 'local';
+
+try {
+  initialRegistrations = await listRegistrations();
+  dbMode = getDbMode();
+} catch (error) {
+  console.error('Failed to preload registrations:', error);
+}
+
+const kangIlyasWhatsApp = (
+  import.meta.env.PUBLIC_KANG_ILYAS_WHATSAPP ||
+  process.env.PUBLIC_KANG_ILYAS_WHATSAPP ||
+  ''
+).trim();
+---
+
+<Layout title="Pendataan Ujian Perbaikan & Remedial">
+  <PendataanApp
+    client:load
+    initialRegistrations={initialRegistrations}
+    dbMode={dbMode}
+    kangIlyasWhatsApp={kangIlyasWhatsApp}
+  />
+</Layout>
