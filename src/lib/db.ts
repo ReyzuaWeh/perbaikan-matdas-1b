@@ -5,21 +5,32 @@ import { readEnv } from './env';
 import { findStudentByNim, type HurufMutu, type TaskKey } from './students';
 import { evaluateEligibility, type AdminTaskGrade, type RegistrationSummaryItem } from './rules';
 
-const INITIAL_SEED_META_KEY = 'initial_registrations_2026_12_27_v1';
-
-export const INITIAL_REGISTERED_NIMS: readonly string[] = [
-  '2601011',
-  '2613207',
-  '2607908',
-  '2607198',
-  '2613276',
-  '2613693',
-  '2606502',
-  '2611136',
-  '2608902',
-  '2613491',
-  '2604750',
+const INITIAL_SEED_BATCHES: ReadonlyArray<{ key: string; nims: readonly string[] }> = [
+  {
+    key: 'initial_registrations_2026_12_27_v1',
+    nims: [
+      '2601011',
+      '2613207',
+      '2607908',
+      '2607198',
+      '2613276',
+      '2613693',
+      '2606502',
+      '2611136',
+      '2608902',
+      '2613491',
+      '2604750',
+    ],
+  },
+  {
+    key: 'initial_registrations_2026_12_27_v2',
+    nims: ['2613888'],
+  },
 ];
+
+export const INITIAL_REGISTERED_NIMS: readonly string[] = INITIAL_SEED_BATCHES.flatMap(
+  (batch) => batch.nims
+);
 
 let clientInstance: Client | null = null;
 let schemaReadyPromise: Promise<void> | null = null;
@@ -79,44 +90,46 @@ export function resetDbConnection(): void {
 }
 
 async function seedInitialRegistrations(db: Client): Promise<void> {
-  const existingSeed = await db.execute({
-    sql: 'SELECT value FROM app_meta WHERE key = ? LIMIT 1',
-    args: [INITIAL_SEED_META_KEY],
-  });
-  if (existingSeed.rows.length > 0) {
-    return;
-  }
+  for (const batch of INITIAL_SEED_BATCHES) {
+    const existingSeed = await db.execute({
+      sql: 'SELECT value FROM app_meta WHERE key = ? LIMIT 1',
+      args: [batch.key],
+    });
+    if (existingSeed.rows.length > 0) {
+      continue;
+    }
 
-  for (const nim of INITIAL_REGISTERED_NIMS) {
-    const student = findStudentByNim(nim);
-    if (!student) continue;
-    const eligibility = evaluateEligibility(student);
-    if (!eligibility.eligible || eligibility.category === 'ineligible') continue;
+    for (const nim of batch.nims) {
+      const student = findStudentByNim(nim);
+      if (!student) continue;
+      const eligibility = evaluateEligibility(student);
+      if (!eligibility.eligible || eligibility.category === 'ineligible') continue;
+
+      await db.execute({
+        sql: `
+          INSERT INTO registrations (nim, nama, huruf_mutu, nilai_akhir, kategori, missing_scores_json, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, '{}', datetime('now'), datetime('now'))
+          ON CONFLICT(nim) DO NOTHING
+        `,
+        args: [
+          student.nim,
+          student.nama,
+          student.hurufMutu,
+          student.nilaiAkhir,
+          eligibility.category,
+        ],
+      });
+    }
 
     await db.execute({
       sql: `
-        INSERT INTO registrations (nim, nama, huruf_mutu, nilai_akhir, kategori, missing_scores_json, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, '{}', datetime('now'), datetime('now'))
-        ON CONFLICT(nim) DO NOTHING
+        INSERT INTO app_meta (key, value, updated_at)
+        VALUES (?, '1', datetime('now'))
+        ON CONFLICT(key) DO NOTHING
       `,
-      args: [
-        student.nim,
-        student.nama,
-        student.hurufMutu,
-        student.nilaiAkhir,
-        eligibility.category,
-      ],
+      args: [batch.key],
     });
   }
-
-  await db.execute({
-    sql: `
-      INSERT INTO app_meta (key, value, updated_at)
-      VALUES (?, '1', datetime('now'))
-      ON CONFLICT(key) DO NOTHING
-    `,
-    args: [INITIAL_SEED_META_KEY],
-  });
 }
 
 export async function ensureDbSchema(): Promise<Client> {

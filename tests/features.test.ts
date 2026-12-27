@@ -217,7 +217,7 @@ test('auto-seeds initial exam registrations once in exact order without resurrec
   try {
     const initial = await listRegistrations();
     assert.equal(initial.length, INITIAL_REGISTERED_NIMS.length);
-    assert.equal(initial.length, 11);
+    assert.equal(initial.length, 12);
 
     const perbaikanNims = initial.filter((r) => r.kategori === 'perbaikan').map((r) => r.nim);
     const remedialNims = initial.filter((r) => r.kategori === 'remedial').map((r) => r.nim);
@@ -233,13 +233,14 @@ test('auto-seeds initial exam registrations once in exact order without resurrec
       '2608902',
       '2613491',
       '2604750',
+      '2613888',
     ]);
 
     await deleteRegistration('2601011');
     resetDbConnection();
 
     const afterRestart = await listRegistrations();
-    assert.equal(afterRestart.length, 10);
+    assert.equal(afterRestart.length, 11);
     assert.ok(!afterRestart.some((r) => r.nim === '2601011'));
   } finally {
     resetDbConnection();
